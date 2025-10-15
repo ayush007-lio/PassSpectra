@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Password Strength Checker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1724; /* deep navy */
+      --card:#0b1220;
+      --glass: rgba(255,255,255,0.05);
+      --accent: linear-gradient(90deg,#7c3aed,#06b6d4);
+      --danger:#ff6b6b;
+      --warn:#f59e0b;
+      --good:#34d399;
+      --muted:rgba(255,255,255,0.6);
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;color:#e6eef8;background:radial-gradient(1200px 600px at 10% 10%, rgba(7,10,27,0.6), transparent), linear-gradient(180deg,var(--bg), #071025);}
+
+    .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:48px}
+
+    .card{
+      width:100%;max-width:820px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));backdrop-filter: blur(6px);border-radius:var(--radius);padding:28px;box-shadow:0 8px 30px rgba(2,6,23,0.7);border:1px solid rgba(255,255,255,0.03);
+      display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start
+    }
+
+    @media (max-width:880px){.card{grid-template-columns:1fr;}}
+
+    .hero{padding:8px 6px}
+    h1{font-size:20px;margin:0 0 6px 0;font-weight:700}
+    p.lead{margin:0;color:var(--muted);font-size:14px}
+
+    .form{
+      margin-top:18px;display:flex;flex-direction:column;gap:12px
+    }
+
+    .input-wrap{position:relative}
+    label{display:block;font-size:13px;margin-bottom:6px;color:rgba(230,238,248,0.85)}
+
+    .pass-input{
+      display:flex;align-items:center;gap:8px;background:var(--glass);padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);
+    }
+    .pass-input input{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:15px;padding:8px}
+    .btn-ghost{background:transparent;border:0;padding:8px;border-radius:10px;cursor:pointer}
+
+    .meter{height:12px;border-radius:999px;background:rgba(255,255,255,0.06);overflow:hidden}
+    .meter-fill{height:100%;width:0%;transition:width 360ms ease, background 360ms ease}
+    .meter-label{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted)}
+
+    .checks{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+    .check{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+    .check svg{width:18px;height:18px;flex:0 0 18px}
+
+    /* right column */
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+    .sidebar h3{margin:0 0 8px 0;font-size:15px}
+    .entropy{font-size:13px;color:var(--muted);margin-bottom:10px}
+    .actions{display:flex;gap:10px;margin-top:12px}
+    .primary{background:var(--accent);color:white;border:none;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+    .secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;color:var(--muted);cursor:pointer}
+
+    .footer-note{font-size:12px;color:rgba(230,238,248,0.6);margin-top:12px}
+
+    /* small helpers */
+    .muted{color:var(--muted)}
+    .tiny{font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main class="card" role="main">
+      <section class="hero">
+        <h1>Password Strength Checker</h1>
+        <p class="lead">A modern, responsive password meter with clear guidance so users can create stronger passwords. This demo evaluates length, character variety and shows live suggestions.</p>
+
+        <form class="form" onsubmit="return false;" aria-label="Password strength form">
+
+          <div class="input-wrap">
+            <label for="password">Enter a password</label>
+            <div class="pass-input">
+              <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Type a password" aria-describedby="pass-hint" />
+              <button id="toggle" class="btn-ghost" type="button" aria-label="Show password" aria-pressed="false" title="Show password">
+                <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+                  <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button id="copyBtn" class="btn-ghost" type="button" aria-label="Copy password to clipboard" title="Copy password">
+                <!-- copy icon -->
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="9" y="9" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/><rect x="5" y="5" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/></svg>
+              </button>
+            </div>
+            <div id="pass-hint" class="tiny muted">Do not reuse passwords across sites. Use a passphrase for better memorability & security.</div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="meter" aria-hidden="true">
+              <div id="meterFill" class="meter-fill" style="width:0%"></div>
+            </div>
+            <div class="meter-label"><span id="strengthText">—</span><span id="scoreText" class="muted tiny"></span></div>
+          </div>
+
+          <div class="checks" aria-live="polite">
+            <div class="check" id="lenCheck"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/></svg><span>At least 12 characters</span></div>
+            <div class="check" id="upperCheck"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/></svg><span>Uppercase letter (A–Z)</span></div>
+            <div class="check" id="lowerCheck"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/></svg><span>Lowercase letter (a–z)</span></div>
+            <div class="check" id="numCheck"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/></svg><span>Number (0–9)</span></div>
+            <div class="check" id="symCheck"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/></svg><span>Symbol (e.g. !@#$%)</span></div>
+          </div>
+
+        </form>
+      </section>
+
+      <aside class="sidebar" aria-label="Details and actions">
+        <h3>Details</h3>
+        <div class="entropy" id="entropy">Entropy: — bits</div>
+        <div class="tiny muted">Tip: aim for at least <strong>60 bits</strong> of entropy for strong unique passwords.</div>
+
+        <div class="actions">
+          <button id="generate" class="secondary" title="Generate secure password">Generate</button>
+          <button id="useBtn" class="primary">Use this password</button>
+        </div>
+
+        <div class="footer-note">This checker is client-side for demo only — nothing is sent to a server. For production integrate with a secure password policy service.</div>
+      </aside>
+
+    </main>
+  </div>
+
+  <script>
+    // Helpers
+    const el = id => document.getElementById(id);
+    const password = el('password');
+    const meterFill = el('meterFill');
+    const strengthText = el('strengthText');
+    const scoreText = el('scoreText');
+    const entropyEl = el('entropy');
+
+    const checks = {
+      len: el('lenCheck'),
+      upper: el('upperCheck'),
+      lower: el('lowerCheck'),
+      num: el('numCheck'),
+      sym: el('symCheck')
+    };
+
+    function setCheck(node, ok){
+      const svg = node.querySelector('svg');
+      if(ok){
+        svg.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        node.style.color='var(--good)';
+      } else {
+        svg.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/></svg>';
+        node.style.color='var(--muted)';
+      }
+    }
+
+    function estimateEntropy(pw){
+      if(!pw) return 0;
+      // Rough entropy estimate: log2(pool^length) where pool is size of character set used
+      let pool = 0;
+      if(/[a-z]/.test(pw)) pool += 26;
+      if(/[A-Z]/.test(pw)) pool += 26;
+      if(/[0-9]/.test(pw)) pool += 10;
+      if(/[^A-Za-z0-9]/.test(pw)) pool += 32; // rough for symbols
+      // avoid pool 0
+      pool = Math.max(pool,1);
+      const entropy = Math.log2(Math.pow(pool, pw.length));
+      return Math.round(entropy);
+    }
+
+    function scoreFromEntropy(entropy){
+      // simple mapping to 0-100
+      const max = 80; // cap used for display
+      const val = Math.min(100, Math.round((entropy / max) * 100));
+      return val;
+    }
+
+    function updateMeter(){
+      const pw = password.value || '';
+      const entropy = estimateEntropy(pw);
+      entropyEl.textContent = `Entropy: ${entropy} bits`;
+
+      // checks
+      setCheck(checks.len, pw.length >= 12);
+      setCheck(checks.upper, /[A-Z]/.test(pw));
+      setCheck(checks.lower, /[a-z]/.test(pw));
+      setCheck(checks.num, /[0-9]/.test(pw));
+      setCheck(checks.sym, /[^A-Za-z0-9]/.test(pw));
+
+      // score and UI
+      const score = scoreFromEntropy(entropy);
+      meterFill.style.width = score + '%';
+      scoreText.textContent = `${score}%`;
+
+      if(score < 30){
+        meterFill.style.background = 'linear-gradient(90deg, #ff7b7b, #ffb4a2)';
+        strengthText.textContent = 'Very weak';
+      } else if(score < 50){
+        meterFill.style.background = 'linear-gradient(90deg, #f59e0b, #fcd34d)';
+        strengthText.textContent = 'Weak';
+      } else if(score < 70){
+        meterFill.style.background = 'linear-gradient(90deg, #facc15, #a3e635)';
+        strengthText.textContent = 'Fair';
+      } else if(score < 90){
+        meterFill.style.background = 'linear-gradient(90deg, #06b6d4, #34d399)';
+        strengthText.textContent = 'Strong';
+      } else {
+        meterFill.style.background = 'linear-gradient(90deg, #7c3aed, #06b6d4)';
+        strengthText.textContent = 'Excellent';
+      }
+
+    }
+
+    password.addEventListener('input', updateMeter);
+    password.addEventListener('paste', updateMeter);
+
+    // toggle visibility
+    // toggle visibility (single eye icon that switches between show/hide)
+    const toggleBtn = document.getElementById('toggle');
+    const eyeIcon = document.getElementById('eyeIcon');
+    toggleBtn.addEventListener('click', () => {
+      const isHidden = password.type === 'password';
+      password.type = isHidden ? 'text' : 'password';
+      toggleBtn.setAttribute('aria-pressed', String(isHidden));
+      // swap icon: show an eye when hidden, an eye-with-slash when visible
+      if(isHidden){
+        // now visible -> show eye-off (eye with slash)
+        eyeIcon.innerHTML = '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+        toggleBtn.setAttribute('title', 'Hide password');
+      } else {
+        // hidden -> show regular eye
+        eyeIcon.innerHTML = '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+        toggleBtn.setAttribute('title', 'Show password');
+      }
+    });
+
+    // copy
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      try{
+        await navigator.clipboard.writeText(password.value);
+        const prev = document.getElementById('copyBtn').innerHTML;
+        document.getElementById('copyBtn').innerHTML = 'Copied';
+        setTimeout(()=> document.getElementById('copyBtn').innerHTML = prev, 1200);
+      }catch(e){
+        alert('Could not copy to clipboard');
+      }
+    });
+
+    // generate password (simple passphrase generator)
+    document.getElementById('generate').addEventListener('click', () => {
+      // generate 4-word passphrase with a symbol & number
+      const words = ['orchid','maple','pixel','ember','cedar','lumen','nova','ripple','quartz','breeze','atlas','cosmo','ember','zephyr','opal'];
+      const pick = (arr) => arr[Math.floor(Math.random()*arr.length)];
+      const pw = `${pick(words)}-${pick(words)}${Math.floor(Math.random()*90+10)}!${pick(words)}`;
+      password.value = pw;
+      updateMeter();
+    });
+
+    // use password (for demo we just alert and clear)
+    document.getElementById('useBtn').addEventListener('click', ()=>{
+      if(!password.value) return alert('Enter or generate a password first');
+      alert('Password selected (demo): ' + password.value);
+    });
+
+    // initialize
+    updateMeter();
+  </script>
+</body>
+</html>
